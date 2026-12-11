@@ -3,7 +3,7 @@ import type { SeverityNumber } from "@opentelemetry/api-logs";
 import { OTLPLogExporter } from "@opentelemetry/exporter-logs-otlp-http";
 import { OTLPMetricExporter } from "@opentelemetry/exporter-metrics-otlp-http";
 import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-http";
-import { Resource } from "@opentelemetry/resources";
+import { resourceFromAttributes } from "@opentelemetry/resources";
 import { BatchLogRecordProcessor, LoggerProvider } from "@opentelemetry/sdk-logs";
 import { PeriodicExportingMetricReader } from "@opentelemetry/sdk-metrics";
 import { NodeSDK } from "@opentelemetry/sdk-node";
@@ -62,7 +62,7 @@ export function createDiagnosticsOtelService(): crocbotPluginService {
       const logsEnabled = otel.logs === true;
       if (!tracesEnabled && !metricsEnabled && !logsEnabled) return;
 
-      const resource = new Resource({
+      const resource = resourceFromAttributes({
         [SemanticResourceAttributes.SERVICE_NAME]: serviceName,
       });
 
@@ -96,7 +96,7 @@ export function createDiagnosticsOtelService(): crocbotPluginService {
         sdk = new NodeSDK({
           resource,
           ...(traceExporter ? { traceExporter } : {}),
-          ...(metricReader ? { metricReader } : {}),
+          ...(metricReader ? { metricReaders: [metricReader] } : {}),
           ...(sampleRate !== undefined
             ? {
                 sampler: new ParentBasedSampler({
@@ -199,14 +199,13 @@ export function createDiagnosticsOtelService(): crocbotPluginService {
           ...(logUrl ? { url: logUrl } : {}),
           ...(headers ? { headers } : {}),
         });
-        logProvider = new LoggerProvider({ resource });
-        logProvider.addLogRecordProcessor(
-          new BatchLogRecordProcessor(logExporter, {
-            ...(typeof otel.flushIntervalMs === "number"
-              ? { scheduledDelayMillis: Math.max(1000, otel.flushIntervalMs) }
-              : {}),
-          }),
-        );
+        const processor = new BatchLogRecordProcessor({
+          exporter: logExporter,
+          ...(typeof otel.flushIntervalMs === "number"
+            ? { scheduledDelayMillis: Math.max(1000, otel.flushIntervalMs) }
+            : {}),
+        });
+        logProvider = new LoggerProvider({ resource, processors: [processor] });
         const otelLogger = logProvider.getLogger("crocbot");
 
         stopLogTransport = registerLogTransport((logObj) => {
