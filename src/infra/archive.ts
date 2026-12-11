@@ -178,21 +178,16 @@ async function extractTar(params: {
       }
       return true;
     },
-    onentry: (entry) => {
+    onEntry: (entry) => {
       if (entry.size > params.limits.maxEntryBytes) {
-        entry.abort(
-          new Error(
-            `tar entry exceeds max size: ${entry.path} (${entry.size} > ${params.limits.maxEntryBytes})`,
-          ),
+        throw new Error(
+          `tar entry exceeds max size: ${entry.path} (${entry.size} > ${params.limits.maxEntryBytes})`,
         );
-        return;
       }
       totalBytes += entry.size;
       if (totalBytes > params.limits.maxTotalBytes) {
-        entry.abort(
-          new Error(
-            `archive exceeds max total size: ${totalBytes} > ${params.limits.maxTotalBytes}`,
-          ),
+        throw new Error(
+          `archive exceeds max total size: ${totalBytes} > ${params.limits.maxTotalBytes}`,
         );
       }
     },

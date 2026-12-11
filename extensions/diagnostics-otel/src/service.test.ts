@@ -65,7 +65,6 @@ vi.mock("@opentelemetry/exporter-logs-otlp-http", () => ({
 vi.mock("@opentelemetry/sdk-logs", () => ({
   BatchLogRecordProcessor: class {},
   LoggerProvider: class {
-    addLogRecordProcessor = vi.fn();
     getLogger = vi.fn(() => ({
       emit: logEmit,
     }));
@@ -80,13 +79,6 @@ vi.mock("@opentelemetry/sdk-metrics", () => ({
 vi.mock("@opentelemetry/sdk-trace-base", () => ({
   ParentBasedSampler: class {},
   TraceIdRatioBasedSampler: class {},
-}));
-
-vi.mock("@opentelemetry/resources", () => ({
-  Resource: class {
-    // eslint-disable-next-line @typescript-eslint/no-useless-constructor
-    constructor(_value?: unknown) {}
-  },
 }));
 
 vi.mock("@opentelemetry/semantic-conventions", () => ({

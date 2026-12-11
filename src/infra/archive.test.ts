@@ -65,6 +65,22 @@ describe("archive utils", () => {
     const content = await fs.readFile(path.join(rootDir, "hello.txt"), "utf-8");
     expect(content).toBe("yo");
   });
+
+  it.each([
+    [{ maxEntryBytes: 1 }, "tar entry exceeds max size"],
+    [{ maxTotalBytes: 1 }, "archive exceeds max total size"],
+  ] as const)("applies tar byte limits %o before writing the file", async (limits, message) => {
+    const workDir = await makeTempDir();
+    const archivePath = path.join(workDir, "bundle.tar");
+    const destDir = path.join(workDir, "extract");
+    await fs.writeFile(path.join(workDir, "hello.txt"), "hi");
+    await tar.c({ cwd: workDir, file: archivePath }, ["hello.txt"]);
+    await fs.mkdir(destDir);
+    await expect(
+      extractArchive({ archivePath, destDir, timeoutMs: 5_000, limits }),
+    ).rejects.toThrow(message);
+    expect(await fs.readdir(destDir)).toEqual([]);
+  });
 });
 
 describe("zip-slip prevention", () => {
