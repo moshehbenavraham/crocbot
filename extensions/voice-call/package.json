@@ -5,8 +5,8 @@
   "description": "crocbot voice-call plugin",
   "dependencies": {
     "@sinclair/typebox": "0.34.47",
-    "ws": "^8.22.0",
-    "zod": "^4.6.6"
+    "ws": "^8.23.0",
+    "zod": "^4.6.7"
   },
   "crocbot": {
     "extensions": [
